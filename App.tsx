@@ -1,44 +1,43 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
+import React, { useEffect, useState } from 'react';
+import { StatusBar, StyleSheet, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
+import rawAssets from './src/data/financial_assets.json';
+import { AppNavigator } from './src/navigation/AppNavigator';
 import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+  PRICE_UPDATE_INTERVAL_MS,
+  normalizeAssets,
+  updateAssetPrices,
+} from './src/utils/assets';
 
 function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+  const [assets, setAssets] = useState(() => normalizeAssets(rawAssets));
+
+  useEffect(() => {
+    const priceTicker = setInterval(() => {
+      setAssets(currentAssets => updateAssetPrices(currentAssets));
+    }, PRICE_UPDATE_INTERVAL_MS);
+
+    return () => clearInterval(priceTicker);
+  }, []);
 
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor={styles.app.backgroundColor}
+      />
+      <View style={styles.app}>
+        <AppNavigator assets={assets} />
+      </View>
     </SafeAreaProvider>
   );
 }
 
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  container: {
+  app: {
     flex: 1,
+    backgroundColor: '#f5f7fb',
   },
 });
 

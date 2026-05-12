@@ -1,97 +1,119 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Fliff Portfolio Tracker
 
-# Getting Started
+React Native implementation of the Fliff frontend take-home challenge.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+The app renders a generated portfolio dataset, updates prices on an interval,
+supports high-performance paginated scrolling, filters assets by type and
+performance, sorts by name and DPC, and exposes an asset detail screen with a
+similar-assets section.
 
-## Step 1: Start Metro
+## Tech Stack
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+- React Native CLI
+- TypeScript
+- React Navigation
+- Jest and `@testing-library/react-native`
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+## Architecture
+
+The implementation is split by responsibility:
+
+- `App.tsx` owns the asset list, live price ticker, and the React Navigation
+  native stack.
+- `src/data/financial_assets.json` is the generated 500 item dataset.
+- `src/types.ts` keeps the shared asset, filter, and sort contracts.
+- `src/utils/assets.ts` contains pure functions for normalization, filtering,
+  sorting, pagination, similar-asset lookup, formatting, summary calculation,
+  and price updates.
+- `src/screens/HomeScreen.tsx` renders the portfolio list, summary metrics,
+  filters, sorting controls, and incremental loading.
+- `src/screens/AssetDetailScreen.tsx` renders all asset fields and
+  the similar section.
+- `src/components/*` contains small reusable UI.
+
+## Run The App
+
+Install dependencies:
 
 ```sh
-# Using npm
+npm install
+```
+
+Start Metro:
+
+```sh
 npm start
-
-# OR using Yarn
-yarn start
 ```
 
-## Step 2: Build and run your app
-
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
+Run on iOS:
 
 ```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
+npx pod-install
+npm run ios
 ```
 
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
+or:
 
 ```sh
 bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
+bundle exec pod install --project-directory=ios
 npm run ios
-
-# OR using Yarn
-yarn ios
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+Run on Android:
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+```sh
+npm run android
+```
 
-## Step 3: Modify your app
+## Tests
 
-Now that you have successfully run the app, let's make changes!
+Run all Jest tests:
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+```sh
+npm test -- --runInBand
+```
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+## Implemented Requirements
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+- Loads 500 generated financial assets from JSON.
+- Displays asset name, current price, and daily percentage change.
+- Randomly fluctuates current price every `2500ms`.
+- Uses `FlatList` virtualization with incremental pagination.
+- Filters by top gainers, top losers, stocks, and crypto.
+- Sorts ascending and descending by name and daily percentage change through two
+  toggle buttons.
+- Opens a detail screen on parent asset press through React Navigation.
+- Detail screen displays all asset fields except `id`.
+- Detail screen includes a similar section filtered by selected asset name.
+- Similar section reuses the same sort modes and does not navigate on child row
+  press.
+- Adds unit tests for pure calculation logic and an integration test for
+  filter flow.
 
-## Congratulations! :tada:
+## Performance Notes
 
-You've successfully run and modified your React Native App. :partying_face:
+The starter screen had several bottlenecks:
 
-### Now what?
+- The interval was recreated every time `assets` changed.
+- `Array.sort()` mutated React state directly.
+- Filtering and sorting were coupled to render work.
+- The list rendered without fixed layout hints or incremental loading.
 
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
+Mitigations in this implementation:
 
-# Troubleshooting
+- A single interval is created in `App.tsx` and cleaned up on unmount.
+- Price updates use functional state updates.
+- Sorting and filtering return new arrays and never mutate source state.
+- Derived assets and summary data are memoized with `useMemo`.
+- Rows are memoized with `React.memo`.
+- `FlatList` uses `initialNumToRender`, `maxToRenderPerBatch`,
+  `updateCellsBatchingPeriod`, `windowSize`, `removeClippedSubviews`, and
+  `getItemLayout`.
+- Only `PAGE_SIZE` items are shown at first, then more are appended as the user
+  reaches the end.
 
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
+## Data Generation
 
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+The JSON was generated from the provided script (`Data3 (1).txt`) and committed
+as `src/data/financial_assets.json`.
